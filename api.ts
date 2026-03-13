@@ -66,6 +66,8 @@ export const api = {
   // Admin
   getParents: () => request<any[]>('/api/admin/parents'),
   getParentDetail: (parentId: number) => request<any>(`/api/admin/parents/${parentId}`),
+  saveAdminNotes: (parentId: number, adminNotes: string) =>
+    request<any>(`/api/admin/parents/${parentId}/notes`, { method: 'PUT', body: JSON.stringify({ adminNotes }) }),
 
   // Modules
   getModules: () => request<any[]>('/api/modules'),

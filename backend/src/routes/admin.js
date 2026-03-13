@@ -48,6 +48,17 @@ router.get('/parents/:parentId', adminOnly, async (req, res) => {
       deviationReason: r.deviation_reason || '',
       behavior: r.behavior || '',
       physical: r.physical || '',
+      nutrition: {
+        protein: r.nutrition_protein || '',
+        carbs: r.nutrition_carbs || '',
+        fats: r.nutrition_fats || '',
+      },
+      recipeLink: r.recipe_link || '',
+      sleep: {
+        duration: r.sleep_duration || '',
+        quality: r.sleep_quality || '',
+        notes: r.sleep_notes || '',
+      },
     }));
 
     res.json({
@@ -59,12 +70,31 @@ router.get('/parents/:parentId', adminOnly, async (req, res) => {
         diagnosis: bio.diagnosis || '',
         allergies: bio.allergies || '',
         specialNotes: bio.special_notes || '',
+        adminNotes: bio.admin_notes || '',
       } : null,
       entries,
     });
   } catch (err) {
     console.error('Get parent detail error:', err);
     res.status(500).json({ error: 'Gagal mengambil data' });
+  }
+});
+
+// Admin: Update admin notes for a parent
+router.put('/parents/:parentId/notes', adminOnly, async (req, res) => {
+  try {
+    const parentId = req.params.parentId;
+    const { adminNotes } = req.body;
+    const [existing] = await pool.query('SELECT id FROM child_biodata WHERE user_id = ?', [parentId]);
+    if (/** @type {any[]} */ (existing).length > 0) {
+      await pool.query('UPDATE child_biodata SET admin_notes = ? WHERE user_id = ?', [adminNotes, parentId]);
+    } else {
+      await pool.query('INSERT INTO child_biodata (user_id, admin_notes) VALUES (?, ?)', [parentId, adminNotes]);
+    }
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Save admin notes error:', err);
+    res.status(500).json({ error: 'Gagal menyimpan catatan' });
   }
 });
 

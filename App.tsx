@@ -285,12 +285,12 @@ const App: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="text-[9px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full uppercase tracking-widest">{selectedModule.category}</span>
           </div>
-          <h2 className="text-3xl font-black text-slate-800 leading-tight">{selectedModule.title}</h2>
+          <h2 className="text-3xl font-black text-slate-800 leading-tight break-words">{selectedModule.title}</h2>
           <div className="h-1 w-16 bg-emerald-500 rounded-full"></div>
         </div>
 
         {selectedModule.keyTakeaway && (
-          <div className="bg-gradient-to-br from-emerald-500 to-emerald-700 p-6 rounded-3xl text-white shadow-lg relative overflow-hidden group border-4 border-emerald-100/20">
+          <div className="bg-gradient-to-br from-emerald-500 to-emerald-700 p-6 rounded-3xl text-white shadow-lg relative overflow-hidden group border-4 border-emerald-100/20 break-words">
             <div className="absolute top-0 right-0 p-4 opacity-20 transform group-hover:scale-110 transition-transform">
               <Lightbulb className="w-12 h-12" />
             </div>
@@ -303,7 +303,7 @@ const App: React.FC = () => {
           </div>
         )}
 
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 prose prose-slate max-w-none">
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 prose prose-slate max-w-none break-words">
           {selectedModule.fullBody ? (
             <div className="text-slate-600 leading-loose text-sm whitespace-pre-wrap">
               {selectedModule.fullBody}

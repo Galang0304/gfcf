@@ -21,6 +21,7 @@ router.get('/', async (req, res) => {
       diagnosis: row.diagnosis || '',
       allergies: row.allergies || '',
       specialNotes: row.special_notes || '',
+      adminNotes: row.admin_notes || '',
     });
   } catch (err) {
     console.error('Get biodata error:', err);

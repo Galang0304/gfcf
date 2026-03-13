@@ -38,6 +38,7 @@ async function migrate() {
       diagnosis TEXT,
       allergies TEXT,
       special_notes TEXT,
+      admin_notes TEXT,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     ) ENGINE=InnoDB

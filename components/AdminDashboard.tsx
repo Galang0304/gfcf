@@ -420,6 +420,19 @@ export const ModuleForm: React.FC<{
 
 const ParentDetailView: React.FC<{ data: ParentDetail; onBack: () => void }> = ({ data, onBack }) => {
   const { user, biodata, entries } = data;
+  const [adminNotes, setAdminNotes] = useState((biodata as any)?.adminNotes || '');
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [notesSaved, setNotesSaved] = useState(false);
+
+  const saveAdminNotes = async () => {
+    setSavingNotes(true);
+    try {
+      await api.saveAdminNotes(user.id, adminNotes);
+      setNotesSaved(true);
+      setTimeout(() => setNotesSaved(false), 2000);
+    } catch (err) { console.error(err); }
+    setSavingNotes(false);
+  };
 
   const complianceRate = useMemo(() => {
     if (entries.length === 0) return 0;
@@ -498,11 +511,33 @@ const ParentDetailView: React.FC<{ data: ParentDetail; onBack: () => void }> = (
             <div><p className="text-[9px] text-red-400 uppercase font-black">Alergi</p><p className="text-xs font-semibold text-red-200">{biodata.allergies || 'Tidak ada'}</p></div>
           </div>
           <div className="pt-2 border-t border-white/10">
-            <p className="text-[9px] text-slate-400 uppercase font-black mb-1">Catatan</p>
+            <p className="text-[9px] text-slate-400 uppercase font-black mb-1">Catatan Orang Tua</p>
             <p className="text-[11px] text-slate-300 italic">{biodata.specialNotes || '-'}</p>
           </div>
         </div>
       )}
+
+      {/* Admin Notes - editable */}
+      <div className="bg-indigo-50 p-5 rounded-3xl border border-indigo-200 space-y-3">
+        <div className="flex items-center gap-2">
+          <FileText className="w-4 h-4 text-indigo-600" />
+          <h3 className="text-xs font-bold uppercase tracking-widest text-indigo-600">Catatan Admin / Psikolog</h3>
+        </div>
+        <textarea
+          className="w-full p-3 text-sm border border-indigo-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-400 transition-all h-24 resize-none bg-white"
+          value={adminNotes}
+          onChange={e => setAdminNotes(e.target.value)}
+          placeholder="Tulis catatan klinis untuk keluarga ini..."
+        />
+        <button
+          onClick={saveAdminNotes}
+          disabled={savingNotes}
+          className="bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 active:scale-95 transition-all disabled:opacity-50"
+        >
+          <Save className="w-3.5 h-3.5" />
+          {notesSaved ? 'Tersimpan!' : savingNotes ? 'Menyimpan...' : 'Simpan Catatan'}
+        </button>
+      </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
@@ -580,9 +615,37 @@ const ParentDetailView: React.FC<{ data: ParentDetail; onBack: () => void }> = (
       )}
 
       <div className="space-y-4">
-        <h3 className="font-bold text-slate-800 flex items-center gap-2">
-          <ClipboardList className="w-5 h-5 text-emerald-600" /> Jurnal ({entries.length} entri)
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-slate-800 flex items-center gap-2">
+            <ClipboardList className="w-5 h-5 text-emerald-600" /> Jurnal ({entries.length} entri)
+          </h3>
+          {entries.length > 0 && (
+            <button
+              onClick={() => {
+                const header = 'Tanggal,Waktu Makan,Makanan,Patuh GFCF,Alasan Penyimpangan,Perilaku,Kondisi Fisik,Protein,Karbo,Lemak,Link Resep,Durasi Tidur,Kualitas Tidur,Catatan Tidur';
+                const rows = entries.map(e => [
+                  e.date, e.mealType, `"${(e.food || '').replace(/"/g, '""')}"`,
+                  e.isCompliant ? 'Ya' : 'Tidak', `"${(e.deviationReason || '').replace(/"/g, '""')}"`,
+                  `"${(e.behavior || '').replace(/"/g, '""')}"`, `"${(e.physical || '').replace(/"/g, '""')}"`,
+                  (e as any).nutrition?.protein || '', (e as any).nutrition?.carbs || '', (e as any).nutrition?.fats || '',
+                  (e as any).recipeLink || '', (e as any).sleep?.duration || '', (e as any).sleep?.quality || '',
+                  `"${((e as any).sleep?.notes || '').replace(/"/g, '""')}"`
+                ].join(','));
+                const csv = '\uFEFF' + [header, ...rows].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `jurnal-${(biodata?.nickname || user.name).replace(/\s+/g, '-')}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="bg-blue-600 text-white px-3 py-2 rounded-xl text-[10px] font-bold flex items-center gap-1.5 active:scale-95 transition-all"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+          )}
+        </div>
         {groupedEntries.length === 0 ? (
           <div className="text-center py-10 bg-white rounded-3xl border border-dashed border-slate-200">
             <ClipboardList className="w-10 h-10 text-slate-300 mx-auto mb-2" />
@@ -614,6 +677,37 @@ const ParentDetailView: React.FC<{ data: ParentDetail; onBack: () => void }> = (
                   <div><span className="text-slate-400 text-[9px] font-bold uppercase">Perilaku:</span><p className="text-[11px] text-slate-600 leading-relaxed">{entry.behavior || '-'}</p></div>
                   <div><span className="text-slate-400 text-[9px] font-bold uppercase">Fisik:</span><p className="text-[11px] text-slate-600 leading-relaxed">{entry.physical || '-'}</p></div>
                 </div>
+                {entry.isCompliant ? (
+                  <div className="flex items-center gap-1 pt-1"><span className="w-2 h-2 rounded-full bg-emerald-500"></span><span className="text-[10px] font-bold text-emerald-600">Patuh GFCF</span></div>
+                ) : (
+                  <div className="flex items-center gap-1 pt-1"><span className="w-2 h-2 rounded-full bg-orange-500"></span><span className="text-[10px] font-bold text-orange-600">Tidak Patuh</span></div>
+                )}
+                {(entry.nutrition?.protein || entry.nutrition?.carbs || entry.nutrition?.fats) && (
+                  <div className="bg-blue-50 p-2.5 rounded-xl border border-blue-100 mt-1">
+                    <p className="text-[9px] font-black text-blue-700 uppercase mb-1">Nutrisi:</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {entry.nutrition.protein && <div><span className="text-[8px] text-blue-400 font-bold">Protein</span><p className="text-[11px] text-blue-700 font-medium">{entry.nutrition.protein}</p></div>}
+                      {entry.nutrition.carbs && <div><span className="text-[8px] text-blue-400 font-bold">Karbo</span><p className="text-[11px] text-blue-700 font-medium">{entry.nutrition.carbs}</p></div>}
+                      {entry.nutrition.fats && <div><span className="text-[8px] text-blue-400 font-bold">Lemak</span><p className="text-[11px] text-blue-700 font-medium">{entry.nutrition.fats}</p></div>}
+                    </div>
+                  </div>
+                )}
+                {entry.recipeLink && (
+                  <div className="pt-1">
+                    <span className="text-slate-400 text-[9px] font-bold uppercase">Link Resep:</span>
+                    <p className="text-[11px] text-blue-600 truncate">{entry.recipeLink}</p>
+                  </div>
+                )}
+                {(entry.sleep?.duration || entry.sleep?.quality) && (
+                  <div className="bg-indigo-50 p-2.5 rounded-xl border border-indigo-100 mt-1">
+                    <p className="text-[9px] font-black text-indigo-700 uppercase mb-1">Tidur:</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {entry.sleep.duration && <div><span className="text-[8px] text-indigo-400 font-bold">Durasi</span><p className="text-[11px] text-indigo-700 font-medium">{entry.sleep.duration} jam</p></div>}
+                      {entry.sleep.quality && <div><span className="text-[8px] text-indigo-400 font-bold">Kualitas</span><p className="text-[11px] text-indigo-700 font-medium">{entry.sleep.quality}</p></div>}
+                    </div>
+                    {entry.sleep.notes && <p className="text-[10px] text-indigo-600 italic mt-1">{entry.sleep.notes}</p>}
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -237,6 +237,63 @@ export const DailyJournal: React.FC = () => {
         </div>
       )}
 
+      {showExport && (
+        <div className="bg-white p-5 rounded-2xl border border-blue-100 shadow-xl space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="flex items-center gap-2 border-b border-blue-50 pb-3">
+            <Download className="w-5 h-5 text-blue-600" />
+            <div>
+              <h4 className="text-sm font-bold text-slate-800 leading-tight">Ekspor Data Jurnal</h4>
+              <p className="text-[10px] text-slate-400 font-medium">Download dalam format CSV</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase mb-1 block">Dari Tanggal</label>
+              <input type="date" className="w-full p-2.5 text-sm border border-slate-200 rounded-xl outline-none bg-slate-50" value={startDate} onChange={e => setStartDate(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase mb-1 block">Sampai Tanggal</label>
+              <input type="date" className="w-full p-2.5 text-sm border border-slate-200 rounded-xl outline-none bg-slate-50" value={endDate} onChange={e => setEndDate(e.target.value)} />
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              const filtered = entries.filter(e => {
+                const d = e.date.split('/').reverse().join('-');
+                if (startDate && d < startDate) return false;
+                if (endDate && d > endDate) return false;
+                return true;
+              });
+              const header = 'Tanggal,Waktu Makan,Makanan,Patuh GFCF,Alasan Penyimpangan,Perilaku,Kondisi Fisik,Protein,Karbo,Lemak,Link Resep,Durasi Tidur,Kualitas Tidur,Catatan Tidur';
+              const rows = filtered.map(e => [
+                e.date, e.mealType, `"${(e.food || '').replace(/"/g, '""')}"`,
+                e.isCompliant ? 'Ya' : 'Tidak', `"${(e.deviationReason || '').replace(/"/g, '""')}"`,
+                `"${(e.behavior || '').replace(/"/g, '""')}"`, `"${(e.physical || '').replace(/"/g, '""')}"`,
+                e.nutrition?.protein || '', e.nutrition?.carbs || '', e.nutrition?.fats || '',
+                e.recipeLink || '', e.sleep?.duration || '', e.sleep?.quality || '',
+                `"${(e.sleep?.notes || '').replace(/"/g, '""')}"`
+              ].join(','));
+              const csv = '\uFEFF' + [header, ...rows].join('\n');
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `jurnal-gfcf-${startDate || 'semua'}-${endDate || 'semua'}.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="w-full bg-blue-600 text-white py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-100 active:scale-95 transition-all"
+          >
+            <Download className="w-4 h-4" /> Download CSV ({entries.filter(e => {
+              const d = e.date.split('/').reverse().join('-');
+              if (startDate && d < startDate) return false;
+              if (endDate && d > endDate) return false;
+              return true;
+            }).length} entri)
+          </button>
+        </div>
+      )}
+
       {showForm && (
         <div className="bg-white p-5 rounded-2xl border border-emerald-100 shadow-xl space-y-5 animate-in fade-in slide-in-from-top-4 duration-300">
           <div className="space-y-4">

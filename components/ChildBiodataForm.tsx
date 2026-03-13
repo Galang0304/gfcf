@@ -97,17 +97,14 @@ export const ChildBiodataForm: React.FC = () => {
             />
           </div>
 
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1.5 block flex items-center gap-1">
-              <FileText className="w-3 h-3" /> Catatan Khusus Orang Tua
-            </label>
-            <textarea 
-              className="w-full p-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-all h-24 resize-none"
-              value={biodata.specialNotes}
-              onChange={e => setBiodata({...biodata, specialNotes: e.target.value})}
-              placeholder="Tambahan informasi yang perlu diketahui psikolog"
-            />
-          </div>
+          {(biodata as any).adminNotes && (
+            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+              <label className="text-[10px] font-bold text-indigo-500 uppercase mb-1.5 block flex items-center gap-1">
+                <FileText className="w-3 h-3" /> Catatan dari Psikolog / Admin
+              </label>
+              <p className="text-sm text-indigo-800 leading-relaxed whitespace-pre-wrap">{(biodata as any).adminNotes}</p>
+            </div>
+          )}
         </div>
 
         <button 
